@@ -175,9 +175,12 @@
 <!-- HOME -->
 <div class="screen" id="s-home">
 <div class="scroll-area" style="padding-bottom:110px;">
-<div style="padding-top:4px;">
-<p class="heading" style="font-size:17px;" id="home-greeting">Hi, Gianna</p>
-<p style="font-size:12px;color:var(--text-secondary);margin:2px 0 14px;">Here's your money today &middot; <span id="home-date">Sep 15</span></p>
+<div class="home-head">
+  <div style="min-width:0;">
+    <p class="heading" style="font-size:17px;" id="home-greeting">Hi, Gianna</p>
+    <p style="font-size:12px;color:var(--text-secondary);margin:2px 0 0;">Here's your money today &middot; <span id="home-date">Sep 15</span></p>
+  </div>
+  <button id="home-bell" class="bell-btn" aria-label="Notifications" onclick="openInbox()">${icon('bell')}<span id="notif-badge" class="notif-badge" style="display:none;">0</span></button>
 </div>
 
 <!-- 1. Total balance banner -->
@@ -486,17 +489,28 @@
   <p class="heading" style="font-size:16px;">Split &amp; debts</p>
   <button class="btn small primary" onclick="show('split-create')">+ New split</button>
 </div>
+<div id="split-tabs" class="f-chips" style="display:none;">
+  <button id="split-tab-active" class="f-chip selected" onclick="splitTab('active')">Active</button>
+  <button id="split-tab-history" class="f-chip" onclick="splitTab('history')">History</button>
+</div>
+<div id="split-active">
 <div class="card" id="split-net-card" style="margin-bottom:14px;">
   <p id="split-net-label" style="font-size:12px;margin:0;">Net balance</p>
   <p id="split-net-amount" style="font-size:22px;font-weight:600;margin:2px 0 0;font-family:'Quicksand',sans-serif;">Rp0</p>
+</div>
+<div id="split-by-friend-wrap" style="display:none;">
+  <p style="font-size:13px;font-weight:500;margin:0 0 8px;">By friend</p>
+  <div id="split-by-friend"></div>
 </div>
 <p style="font-size:13px;font-weight:500;margin:14px 0 8px;">They owe you</p>
 <div id="debts-owed-list"></div>
 <div class="row" style="margin:14px 0 8px;">
   <p style="font-size:13px;font-weight:500;margin:0;">You owe them</p>
-  <button class="btn small" onclick="settleAll()">Settle all</button>
+  <button id="split-settle-all" class="btn small" onclick="settleAll()">Settle all</button>
 </div>
 <div id="debts-you-owe-list"></div>
+</div>
+<div id="split-history" style="display:none;"></div>
 </div>
 <div class="bottom-nav">
   <button onclick="show('home')">${icon('home')}Home</button>
@@ -509,15 +523,15 @@
 <!-- SPLIT CREATE -->
 <div class="screen" id="s-split-create">
 <div class="scroll-area">
-<div class="nav-header"><button class="back" aria-label="Back" onclick="goBack('split')">&#8592;</button><h2>New split</h2></div>
+<div class="nav-header"><button class="back" aria-label="Back" onclick="goBack('split')">&#8592;</button><h2 id="sc-heading">New split</h2></div>
 <label style="font-size:12px;color:var(--text-secondary);">What was it for</label>
 <input id="sc-title" class="input" style="margin:8px 0 12px;" value="Dinner">
 <label style="font-size:12px;color:var(--text-secondary);">Total amount</label>
 <input id="sc-total" class="input rp-input" style="height:44px;margin:8px 0 14px;" value="Rp240.000" oninput="formatRpInput(this);updateSplitPreview();">
 <label style="font-size:12px;color:var(--text-secondary);">Split method</label>
 <div class="grid-2" style="margin:8px 0 14px;">
-  <button class="chip selected" onclick="setSplitMethod(this,'equal')">Equal</button>
-  <button class="chip" onclick="setSplitMethod(this,'custom')">Custom</button>
+  <button id="sc-m-equal" class="chip selected" onclick="setSplitMethod(this,'equal')">Equal</button>
+  <button id="sc-m-custom" class="chip" onclick="setSplitMethod(this,'custom')">Custom</button>
 </div>
 <label style="font-size:12px;color:var(--text-secondary);">Participants</label>
 <div class="grid-2" id="sc-participants" style="margin:8px 0 14px;">
@@ -526,9 +540,30 @@
   <button class="chip selected" data-value="Sarah" onclick="toggleParticipant(this)">Sarah</button>
   <button class="chip selected" data-value="Dimas" onclick="toggleParticipant(this)">Dimas</button>
 </div>
+<p id="sc-friends-note" style="display:none;font-size:12px;color:var(--text-secondary);margin:0 0 10px;"></p>
+<div id="sc-guest-row" style="display:none;margin-bottom:14px;">
+  <label style="font-size:12px;color:var(--text-secondary);">Someone without the app? Add them as a guest</label>
+  <div style="display:flex;gap:8px;margin-top:8px;">
+    <input id="sc-guest-name" class="input" maxlength="40" placeholder="Name only" autocomplete="off" onkeydown="if(event.key==='Enter'){splitAddGuest();}">
+    <button class="btn small" style="flex-shrink:0;" onclick="splitAddGuest()">Add guest</button>
+  </div>
+</div>
+<p id="sc-error" class="fld-error" style="display:none;"></p>
 <div id="sc-custom-amounts" style="display:none;margin-bottom:14px;"></div>
 <div class="card" id="sc-preview" style="background:var(--surface-2);"></div>
 <button class="btn primary" onclick="saveSplit()">Save split</button>
+</div>
+</div>
+
+<!-- SPLIT DETAIL (real splits between friends) -->
+<div class="screen" id="s-split-detail">
+<div class="scroll-area">
+<div class="nav-header"><button class="back" aria-label="Back" onclick="goBack('split')">&#8592;</button><h2>Split</h2></div>
+<div id="sd-head" class="card outline"></div>
+<p style="font-size:13px;font-weight:500;margin:14px 0 8px;">People</p>
+<div id="sd-members"></div>
+<div id="sd-actions" style="margin-top:6px;"></div>
+<p id="sd-msg" class="fld-error" style="display:none;"></p>
 </div>
 </div>
 
@@ -566,7 +601,7 @@
   <p style="font-size:12px;font-weight:500;margin:0 0 4px;">Direct</p>
   <p id="rem-direct-msg" style="font-size:13px;margin:0;">Reminder: Rp35.000 for lunch is still pending.</p>
 </div>
-<button class="btn primary" onclick="sendReminder()">Send reminder</button>
+<button id="rem-send-btn" class="btn primary" onclick="sendReminder()">Send reminder</button>
 </div>
 </div>
 
@@ -710,6 +745,22 @@
   <div class="row"><span style="font-size:13px;">Username</span><button class="f-chip" onclick="openPeople()">Change in Find people</button></div>
   <p id="ep-username" style="font-size:12px;color:var(--text-secondary);margin:6px 0 0;">@...</p>
 </div>
+</div>
+</div>
+
+<!-- NOTIFICATIONS INBOX (the bell on Home) -->
+<div class="screen" id="s-inbox">
+<div class="scroll-area">
+<div class="nav-header" style="justify-content:flex-start;">
+  <button class="back" aria-label="Back" onclick="goBack('home')">&#8592;</button>
+  <h2 style="flex:1;">Notifications</h2>
+  <button class="inbox-gear" aria-label="Notification settings" title="Notification settings" onclick="show('notif-settings')">${icon('dots')}</button>
+</div>
+<div id="inbox-actions" class="f-chips" style="display:none;">
+  <button class="f-chip" onclick="inboxMarkAll()">Mark all as read</button>
+  <button class="f-chip" onclick="inboxClearAll()">Clear all</button>
+</div>
+<div id="inbox-list"></div>
 </div>
 </div>
 
@@ -1033,10 +1084,12 @@
 <script src="pockets.js"></script>
 <script src="cloud.js"></script>
 <script src="social.js"></script>
+<script src="notifications.js"></script>
 <script src="recommend.js"></script>
 <script src="recommend-ui.js"></script>
 <script src="investments.js"></script>
 <script src="planning.js"></script>
 <script src="app.js"></script>
+<script src="split.js"></script>
 </body>
 </html>

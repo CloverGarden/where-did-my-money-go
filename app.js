@@ -1815,7 +1815,11 @@ function show(name){
   const target = document.getElementById('s-' + name);
   target.classList.add('visible');
   animateProgressBars(target);
-  if(name === 'home') refreshHomeMoney();
+  if(name === 'home'){ refreshHomeMoney(); if(typeof notifRefreshCount === 'function') notifRefreshCount(); }
+  if(name === 'inbox' && typeof inboxOnShow === 'function') inboxOnShow();
+  if(name === 'split' && typeof splitOnShow === 'function') splitOnShow();
+  if(name === 'split-create' && typeof splitCreateOnShow === 'function') splitCreateOnShow();
+  if(name === 'split-detail' && typeof splitDetailOnShow === 'function') splitDetailOnShow();
   if(name === 'afford') checkAfford();
   if(name === 'people' && typeof peopleOnShow === 'function') peopleOnShow();
   if((name === 'profile' || name === 'edit-profile') && typeof profileRefresh === 'function') profileRefresh();
